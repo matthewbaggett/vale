@@ -1,8 +1,8 @@
-package main
+package cli
 
 import (
 	"fmt"
-	"os"
+	"io"
 	"slices"
 	"strings"
 
@@ -55,11 +55,11 @@ func didYouMean(arg string) (string, bool) {
 }
 
 // reportUnknownCommand explains a mistyped command and how to recover.
-func reportUnknownCommand(arg, suggestion string) {
-	fmt.Fprintf(os.Stderr, "%s unknown command %s\n\n",
+func reportUnknownCommand(w io.Writer, arg, suggestion string) {
+	fmt.Fprintf(w, "%s unknown command %s\n\n",
 		pterm.Red("Error:"), pterm.Bold.Sprint(arg))
 
-	fmt.Fprintf(os.Stderr, "Did you mean %s?\n\n", pterm.Bold.Sprint(suggestion))
+	fmt.Fprintf(w, "Did you mean %s?\n\n", pterm.Bold.Sprint(suggestion))
 
 	names := make([]string, 0, len(commands))
 	for name, cmd := range commands {
@@ -69,6 +69,6 @@ func reportUnknownCommand(arg, suggestion string) {
 	}
 	slices.Sort(names)
 
-	fmt.Fprintf(os.Stderr, "Commands: %s\n", strings.Join(names, ", "))
-	fmt.Fprintf(os.Stderr, "Run %s for more.\n", toCodeStyle("vale --help"))
+	fmt.Fprintf(w, "Commands: %s\n", strings.Join(names, ", "))
+	fmt.Fprintf(w, "Run %s for more.\n", toCodeStyle("vale --help"))
 }

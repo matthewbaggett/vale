@@ -1,9 +1,8 @@
-package main
+package cli
 
 import (
 	"fmt"
 	"io"
-	"os"
 	"slices"
 	"strings"
 
@@ -90,9 +89,8 @@ var commonFlags = []string{
 }
 
 // PrintIntro shows basic usage / getting started info.
-func PrintIntro() {
-	fmt.Println(info())
-	os.Exit(0)
+func PrintIntro(w io.Writer) {
+	fmt.Fprintln(w, info())
 }
 
 func toFlag(name string) string {
@@ -109,13 +107,13 @@ func toFlag(name string) string {
 // belongs on stdout, while help that follows a mistake is a diagnostic and
 // belongs on stderr. Nor does this exit -- the first case is a success and the
 // second is not.
-func PrintUsage(w io.Writer) {
+func PrintUsage(w io.Writer, fs *pflag.FlagSet) {
 	fmt.Fprintln(w, intro())
 
 	// Common first. Alphabetical order put `--ext` and `--filter` ahead of
 	// `--output`, which is the flag most runs actually pass.
 	var common, rest [][]string
-	pflag.VisitAll(func(f *pflag.Flag) {
+	fs.VisitAll(func(f *pflag.Flag) {
 		if core.StringInSlice(f.Name, hidden) {
 			return
 		}
@@ -195,15 +193,4 @@ func flagName(cell string) string {
 		return long
 	}
 	return plain
-}
-
-func init() {
-	// ContinueOnError hands a parse error back rather than printing it and
-	// exiting. pflag's own handling wrote the message to both streams and took
-	// the exit out of main's hands; `vale --bogus` exited 0 for want of the
-	// one thing a script reads.
-	pflag.CommandLine.Init(os.Args[0], pflag.ContinueOnError)
-	pflag.CommandLine.SetOutput(os.Stderr)
-
-	pflag.Usage = func() { PrintUsage(os.Stderr) }
 }

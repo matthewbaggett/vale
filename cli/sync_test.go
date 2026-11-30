@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"os"
@@ -43,7 +43,7 @@ func TestSyncCreatesConfiguredMissingStylesPath(t *testing.T) {
 		t.Fatalf("Expected StylesPath to be missing before sync: %s", stylesPath)
 	}
 
-	err := sync(nil, &core.CLIFlags{
+	err := sync(testEnv(), nil, &core.CLIFlags{
 		Path:         cfgPath,
 		IgnoreGlobal: true,
 	})
@@ -60,7 +60,7 @@ func TestSyncInstallsPackageIntoConfiguredStylesPath(t *testing.T) {
 	root := t.TempDir()
 	stylesPath, cfgPath := setupLocalSyncTestPackage(t, root)
 
-	err := sync(nil, &core.CLIFlags{
+	err := sync(testEnv(), nil, &core.CLIFlags{
 		Path:         cfgPath,
 		IgnoreGlobal: true,
 	})
@@ -84,7 +84,7 @@ func TestSyncDoesNotInstallPackageIntoGlobalStylesPath(t *testing.T) {
 	}
 	t.Setenv("VALE_STYLES_PATH", globalStylesPath)
 
-	err := sync(nil, &core.CLIFlags{
+	err := sync(testEnv(), nil, &core.CLIFlags{
 		Path: cfgPath,
 	})
 	if err != nil {
@@ -129,7 +129,7 @@ func TestSyncPreservesLocalPackageINI(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := sync(nil, &core.CLIFlags{Path: cfgPath, IgnoreGlobal: true}); err != nil {
+	if err := sync(testEnv(), nil, &core.CLIFlags{Path: cfgPath, IgnoreGlobal: true}); err != nil {
 		t.Fatalf("sync failed: %v", err)
 	}
 
@@ -148,7 +148,7 @@ func TestSyncDoesNotInstallPackageIntoConfigRoot(t *testing.T) {
 	root := t.TempDir()
 	_, cfgPath := setupLocalSyncTestPackage(t, root)
 
-	err := sync(nil, &core.CLIFlags{
+	err := sync(testEnv(), nil, &core.CLIFlags{
 		Path:         cfgPath,
 		IgnoreGlobal: true,
 	})
@@ -194,11 +194,11 @@ func TestSyncAgainInstallsIntoStylesPath(t *testing.T) {
 	}
 	flags := &core.CLIFlags{Path: cfgPath, IgnoreGlobal: true}
 
-	if err := sync(nil, flags); err != nil {
+	if err := sync(testEnv(), nil, flags); err != nil {
 		t.Fatalf("first sync: %v", err)
 	}
 	writePkg("StylesPath = styles\nMinAlertLevel = error\n[*]\nBasedOnStyles = TestStyle\n")
-	if err := sync(nil, flags); err != nil {
+	if err := sync(testEnv(), nil, flags); err != nil {
 		t.Fatalf("second sync: %v", err)
 	}
 
@@ -222,7 +222,7 @@ func syncZipPkg(t *testing.T, zipName string) string {
 	root := t.TempDir()
 	stylesPath := filepath.Join(root, "styles")
 
-	pkg, err := filepath.Abs(filepath.Join("../../testdata/pkg", zipName))
+	pkg, err := filepath.Abs(filepath.Join("../testdata/pkg", zipName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +233,7 @@ func syncZipPkg(t *testing.T, zipName string) string {
 		t.Fatal(err)
 	}
 
-	if err = sync(nil, &core.CLIFlags{Path: cfgPath, IgnoreGlobal: true}); err != nil {
+	if err = sync(testEnv(), nil, &core.CLIFlags{Path: cfgPath, IgnoreGlobal: true}); err != nil {
 		t.Fatalf("sync failed for %s: %v", zipName, err)
 	}
 

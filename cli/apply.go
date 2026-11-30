@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"errors"
@@ -44,7 +44,7 @@ type fixedFile struct {
 // alert with several suggestions, one whose fix overlaps another's, or one
 // whose reported position no longer holds its match. A file with nothing to
 // apply is never rewritten.
-func applyFixes(paths []string, flags *core.CLIFlags) error {
+func applyFixes(e *env, paths []string, flags *core.CLIFlags) error {
 	if len(paths) == 0 {
 		return core.NewE100("fix", errors.New("at least one path expected"))
 	}
@@ -81,13 +81,13 @@ func applyFixes(paths []string, flags *core.CLIFlags) error {
 	}
 
 	if flags.Output == "JSON" {
-		return printJSON(reports)
+		return printJSON(e.stdout, reports)
 	}
 
 	for _, r := range reports {
-		fmt.Printf("%s: applied %d, skipped %d\n", r.Path, r.Applied, len(r.Skipped))
+		fmt.Fprintf(e.stdout, "%s: applied %d, skipped %d\n", r.Path, r.Applied, len(r.Skipped))
 		for _, s := range r.Skipped {
-			fmt.Printf("  %d:%d\t%s\t%s\n", s.Line, s.Span[0], s.Check, s.Reason)
+			fmt.Fprintf(e.stdout, "  %d:%d\t%s\t%s\n", s.Line, s.Span[0], s.Check, s.Reason)
 		}
 	}
 

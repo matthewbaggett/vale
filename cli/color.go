@@ -1,8 +1,8 @@
-package main
+package cli
 
 import (
 	"fmt"
-	"os"
+	"io"
 	"strings"
 
 	"github.com/olekukonko/tablewriter/tw"
@@ -12,13 +12,13 @@ import (
 )
 
 // PrintVerboseAlerts prints Alerts in verbose format.
-func PrintVerboseAlerts(linted []*core.File, wrap bool) bool {
+func PrintVerboseAlerts(out io.Writer, linted []*core.File, wrap bool) bool {
 	var errors, warnings, suggestions int
 	var e, w, s int
 	var symbol string
 
 	for _, f := range linted {
-		e, w, s = printVerboseAlert(f, wrap)
+		e, w, s = printVerboseAlert(out, f, wrap)
 		errors += e
 		warnings += w
 		suggestions += s
@@ -36,11 +36,11 @@ func PrintVerboseAlerts(linted []*core.File, wrap bool) bool {
 
 	n := len(linted)
 	if n == 1 && strings.HasPrefix(linted[0].Path, "stdin") {
-		fmt.Printf("%s %s, %s and %s in %s.\n", symbol,
+		fmt.Fprintf(out, "%s %s, %s and %s in %s.\n", symbol,
 			pterm.Red(etotal), pterm.Yellow(wtotal),
 			pterm.Blue(stotal), "stdin")
 	} else {
-		fmt.Printf("%s %s, %s and %s in %d %s.\n", symbol,
+		fmt.Fprintf(out, "%s %s, %s and %s in %d %s.\n", symbol,
 			pterm.Red(etotal), pterm.Yellow(wtotal),
 			pterm.Blue(stotal), n, pluralize("file", n))
 	}
@@ -49,7 +49,7 @@ func PrintVerboseAlerts(linted []*core.File, wrap bool) bool {
 }
 
 // printVerboseAlert includes an alert's line, column, level, and message.
-func printVerboseAlert(f *core.File, wrap bool) (int, int, int) {
+func printVerboseAlert(out io.Writer, f *core.File, wrap bool) (int, int, int) {
 	var loc, level string
 	var errors, warnings, notifications int
 
@@ -62,9 +62,9 @@ func printVerboseAlert(f *core.File, wrap bool) (int, int, int) {
 	if !wrap {
 		wrapMode = tw.WrapNormal
 	}
-	table := newBorderlessTable(os.Stdout, wrapMode)
+	table := newBorderlessTable(out, wrapMode)
 
-	fmt.Printf("\n %s", pterm.Underscore.Sprint(f.Path))
+	fmt.Fprintf(out, "\n %s", pterm.Underscore.Sprint(f.Path))
 	for _, a := range alerts {
 		switch a.Severity {
 		case "suggestion":
@@ -80,8 +80,8 @@ func printVerboseAlert(f *core.File, wrap bool) (int, int, int) {
 		loc = fmt.Sprintf("%d:%d", a.Line, a.Span[0])
 		table.Append([]string{loc, level, a.Message, a.Check})
 	}
-	fmt.Println()
+	fmt.Fprintln(out)
 	table.Render()
-	fmt.Println()
+	fmt.Fprintln(out)
 	return errors, warnings, notifications
 }

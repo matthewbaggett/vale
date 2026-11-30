@@ -1,18 +1,15 @@
-package main
+package cli
 
 import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"text/template"
 
 	"github.com/olekukonko/tablewriter"
 	"github.com/olekukonko/tablewriter/tw"
 	"github.com/pterm/pterm"
 )
-
-var funcs = template.FuncMap{}
 
 func newBorderlessTable(w io.Writer, wrap int) *tablewriter.Table {
 	return tablewriter.NewTable(w,
@@ -28,7 +25,10 @@ func newBorderlessTable(w io.Writer, wrap int) *tablewriter.Table {
 	)
 }
 
-func init() {
+// templateFuncs are the functions an output template can call. Tables a
+// template builds are drawn on out.
+func templateFuncs(out io.Writer) template.FuncMap {
+	funcs := template.FuncMap{}
 	funcs["red"] = func(s string) string {
 		return pterm.Red(s)
 	}
@@ -46,16 +46,16 @@ func init() {
 		if wrap {
 			wrapMode = tw.WrapNormal
 		}
-		return newBorderlessTable(os.Stdout, wrapMode)
+		return newBorderlessTable(out, wrapMode)
 	}
 	funcs["addRow"] = func(t *tablewriter.Table, r []string) *tablewriter.Table {
 		t.Append(r)
 		return t
 	}
 	funcs["renderTable"] = func(t *tablewriter.Table) *tablewriter.Table {
-		fmt.Println()
+		fmt.Fprintln(out)
 		t.Render()
-		fmt.Println()
+		fmt.Fprintln(out)
 		t.Reset()
 		return t
 	}
@@ -66,4 +66,5 @@ func init() {
 		}
 		return string(b[1 : len(b)-1])
 	}
+	return funcs
 }

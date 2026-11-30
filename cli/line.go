@@ -1,8 +1,8 @@
-package main
+package cli
 
 import (
 	"fmt"
-	"os"
+	"io"
 	"path/filepath"
 	"strings"
 
@@ -10,10 +10,10 @@ import (
 )
 
 // PrintLineAlerts prints Alerts in <path>:<line>:<col>:<check>:<message> format.
-func PrintLineAlerts(linted []*core.File, relative bool) bool {
+func PrintLineAlerts(out io.Writer, exe string, linted []*core.File, relative bool) bool {
 	var base string
 
-	exeDir, _ := filepath.Abs(filepath.Dir(os.Args[0]))
+	exeDir, _ := filepath.Abs(filepath.Dir(exe))
 
 	alertCount := 0
 	for _, f := range linted {
@@ -33,7 +33,7 @@ func PrintLineAlerts(linted []*core.File, relative bool) bool {
 			if a.Severity == "error" {
 				alertCount++
 			}
-			fmt.Printf("%s:%d:%d:%s:%s\n",
+			fmt.Fprintf(out, "%s:%d:%d:%s:%s\n",
 				base, a.Line, a.Span[0], a.Check, a.Message)
 		}
 	}

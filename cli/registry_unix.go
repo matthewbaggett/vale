@@ -1,7 +1,7 @@
 //go:build !windows
 // +build !windows
 
-package main
+package cli
 
 func unsetManifestRegistry(_ string) error {
 	return nil
