@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"os"
@@ -67,7 +67,7 @@ func TestApplyFixes(t *testing.T) {
 		Glob:  "*",
 		Apply: true,
 	}
-	if err = applyFixes([]string{doc, clean}, flags); err != nil {
+	if err = applyFixes(testEnv(), []string{doc, clean}, flags); err != nil {
 		t.Fatal(err)
 	}
 
@@ -166,7 +166,7 @@ func TestApplyRemoveTakesASpace(t *testing.T) {
 		Glob:  "*",
 		Apply: true,
 	}
-	if err := applyFixes([]string{doc}, flags); err != nil {
+	if err := applyFixes(testEnv(), []string{doc}, flags); err != nil {
 		t.Fatal(err)
 	}
 

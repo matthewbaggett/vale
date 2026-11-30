@@ -1,14 +1,15 @@
-package main
+package cli
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/matthewbaggett/vale/v3/internal/check"
 	"github.com/matthewbaggett/vale/v3/internal/core"
 )
 
 // PrintJSONAlerts prints Alerts in map[file.path][]Alert form.
-func PrintJSONAlerts(linted []*core.File) bool {
+func PrintJSONAlerts(out io.Writer, linted []*core.File) bool {
 	alertCount := 0
 	formatted := map[string][]core.Alert{}
 	for _, f := range linted {
@@ -19,7 +20,7 @@ func PrintJSONAlerts(linted []*core.File) bool {
 			formatted[f.Path] = append(formatted[f.Path], a)
 		}
 	}
-	fmt.Println(getJSON(formatted))
+	fmt.Fprintln(out, getJSON(formatted))
 	return alertCount != 0
 }
 
@@ -55,17 +56,17 @@ type jsonWithCounts struct {
 // PrintJSONAlertsWithCounts prints alerts alongside per-check counts. The
 // counts reflect the alerts in this output: a check silenced by the alert
 // level still reads 0, which keeps the two halves of the report consistent.
-func PrintJSONAlertsWithCounts(linted []*core.File, counts map[string]int) bool {
+func PrintJSONAlertsWithCounts(out io.Writer, linted []*core.File, counts map[string]int) bool {
 	alertCount := 0
-	out := jsonWithCounts{Files: map[string][]core.Alert{}, Counts: counts}
+	res := jsonWithCounts{Files: map[string][]core.Alert{}, Counts: counts}
 	for _, f := range linted {
 		for _, a := range f.SortedAlerts() {
 			if a.Severity == "error" {
 				alertCount++
 			}
-			out.Files[f.Path] = append(out.Files[f.Path], a)
+			res.Files[f.Path] = append(res.Files[f.Path], a)
 		}
 	}
-	fmt.Println(getJSON(out))
+	fmt.Fprintln(out, getJSON(res))
 	return alertCount != 0
 }

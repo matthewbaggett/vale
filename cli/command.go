@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"errors"
@@ -39,7 +39,7 @@ type CompiledRule struct {
 // from it at the same time.
 type command struct {
 	// Run does the work.
-	Run func(args []string, flags *core.CLIFlags) error
+	Run func(e *env, args []string, flags *core.CLIFlags) error
 
 	// Summary is the single line the listing in `vale --help` shows.
 	Summary string
@@ -121,9 +121,9 @@ var commands = map[string]command{
 	"load":           {Run: loadConfigs, Summary: "Print a merged pair of configurations.", Hidden: true},
 }
 
-func fix(args []string, flags *core.CLIFlags) error {
+func fix(e *env, args []string, flags *core.CLIFlags) error {
 	if flags.Apply {
-		return applyFixes(args, flags)
+		return applyFixes(e, args, flags)
 	}
 
 	if len(args) != 1 {
@@ -149,10 +149,10 @@ func fix(args []string, flags *core.CLIFlags) error {
 		return err
 	}
 
-	return printJSON(resp)
+	return printJSON(e.stdout, resp)
 }
 
-func sync(_ []string, flags *core.CLIFlags) error {
+func sync(e *env, _ []string, flags *core.CLIFlags) error {
 	// A progress bar is for someone watching it. Redirected into a CI log it
 	// leaves a trail of redrawn frames and, at the end, no record of what was
 	// actually installed -- so `--plain-progress` swaps it for a line per
@@ -174,15 +174,15 @@ func sync(_ []string, flags *core.CLIFlags) error {
 			switch {
 			case kind == pkgsync.KindPackage:
 				if bar == nil {
-					fmt.Printf("Synced %s\n", name)
+					fmt.Fprintf(e.stdout, "Synced %s\n", name)
 				}
 			case bar != nil:
 				bar.UpdateTitle("Syncing " + name)
 				bar.Increment()
 			case detail != "":
-				fmt.Printf("Synced %s: %s\n", name, detail)
+				fmt.Fprintf(e.stdout, "Synced %s: %s\n", name, detail)
 			default:
-				fmt.Printf("Synced %s\n", name)
+				fmt.Fprintf(e.stdout, "Synced %s\n", name)
 			}
 		},
 	}
@@ -206,21 +206,21 @@ func sync(_ []string, flags *core.CLIFlags) error {
 	if res.Grammars > 0 {
 		summary = append(summary, fmt.Sprintf("%d grammar(s)", res.Grammars))
 	}
-	pterm.Success.Printf("Synced %s to '%s'.\n", strings.Join(summary, ", "), res.StylesPath)
+	pterm.Success.WithWriter(e.stdout).Printf("Synced %s to '%s'.\n", strings.Join(summary, ", "), res.StylesPath)
 	if len(res.Undictionaried) > 0 {
-		pterm.Info.Printf("No dictionary for %s: Vale.Spelling skips those files until <name>.dic and <name>.aff are under %s.\n",
+		pterm.Info.WithWriter(e.stdout).Printf("No dictionary for %s: Vale.Spelling skips those files until <name>.dic and <name>.aff are under %s.\n",
 			strings.Join(res.Undictionaried, ", "), filepath.Join(res.StylesPath, core.DictDir))
 	}
 
 	return nil
 }
 
-func printConfig(_ []string, flags *core.CLIFlags) error {
+func printConfig(e *env, _ []string, flags *core.CLIFlags) error {
 	cfg, err := core.ReadPipeline(flags, false)
 	if err != nil {
 		return err
 	}
-	fmt.Println(cfg.String())
+	fmt.Fprintln(e.stdout, cfg.String())
 	return nil
 }
 
@@ -228,7 +228,7 @@ func printConfig(_ []string, flags *core.CLIFlags) error {
 // <path>...`. One file prints its metrics alone, as it always has; several
 // paths, or a directory, print an object keyed by file, the way `--output=JSON`
 // keys alerts. `--glob` chooses the files under a directory. See #1223.
-func printMetrics(args []string, flags *core.CLIFlags) error {
+func printMetrics(e *env, args []string, flags *core.CLIFlags) error {
 	if len(args) == 0 {
 		return core.NewE100("ls-metrics", errors.New("a file or directory expected"))
 	}
@@ -271,14 +271,14 @@ func printMetrics(args []string, flags *core.CLIFlags) error {
 	}
 
 	if len(args) == 1 && !system.IsDir(args[0]) {
-		return printJSON(roundedMetrics(linted[0]))
+		return printJSON(e.stdout, roundedMetrics(linted[0]))
 	}
 
 	byFile := make(map[string]map[string]interface{}, len(linted))
 	for _, f := range linted {
 		byFile[f.Path] = roundedMetrics(f)
 	}
-	return printJSON(byFile)
+	return printJSON(e.stdout, byFile)
 }
 
 // roundedMetrics is a file's metrics with each score at two places, which is
@@ -295,7 +295,7 @@ func roundedMetrics(f *core.File) map[string]interface{} {
 }
 
 // runTag tags a file with the language's model: `vale tag <file> <lang>`.
-func runTag(args []string, flags *core.CLIFlags) error {
+func runTag(e *env, args []string, flags *core.CLIFlags) error {
 	if len(args) != 2 {
 		return core.NewE100("tag", errors.New("a file and a language expected"))
 	}
@@ -324,10 +324,10 @@ func runTag(args []string, flags *core.CLIFlags) error {
 		return core.NewE100("tag", err)
 	}
 
-	return printJSON(out)
+	return printJSON(e.stdout, out)
 }
 
-func compileRule(args []string, _ *core.CLIFlags) error {
+func compileRule(e *env, args []string, _ *core.CLIFlags) error {
 	if len(args) != 1 {
 		return core.NewE100("compile", errors.New("one argument expected"))
 	}
@@ -351,10 +351,10 @@ func compileRule(args []string, _ *core.CLIFlags) error {
 	}
 
 	rule := CompiledRule{Pattern: mgr.Rules()[name].Pattern()}
-	return printJSON(rule)
+	return printJSON(e.stdout, rule)
 }
 
-func runRule(args []string, _ *core.CLIFlags) error {
+func runRule(e *env, args []string, _ *core.CLIFlags) error {
 	if len(args) != 2 {
 		return core.NewE100("run", errors.New("two arguments expected"))
 	}
@@ -383,18 +383,18 @@ func runRule(args []string, _ *core.CLIFlags) error {
 		return err
 	}
 
-	PrintJSONAlerts(linted)
+	PrintJSONAlerts(e.stdout, linted)
 	return nil
 }
 
-func printVars(_ []string, flags *core.CLIFlags) error {
+func printVars(e *env, _ []string, flags *core.CLIFlags) error {
 	if flags.Output == "JSON" {
 		var out = map[string]string{}
 		for name := range core.ConfigVars {
 			value, _ := os.LookupEnv(name)
 			out[name] = value
 		}
-		return printJSON(out)
+		return printJSON(e.stdout, out)
 	}
 
 	tableData := pterm.TableData{
@@ -409,10 +409,10 @@ func printVars(_ []string, flags *core.CLIFlags) error {
 		tableData = append(tableData, []string{toCodeStyle(name), info, found})
 	}
 
-	return pterm.DefaultTable.WithHasHeader().WithData(tableData).Render()
+	return pterm.DefaultTable.WithWriter(e.stdout).WithHasHeader().WithData(tableData).Render()
 }
 
-func printDirs(_ []string, flags *core.CLIFlags) error {
+func printDirs(e *env, _ []string, flags *core.CLIFlags) error {
 	styles, _ := core.DefaultStylesPath()
 
 	stylesFound := pterm.FgGreen.Sprint("✓")
@@ -437,7 +437,7 @@ func printDirs(_ []string, flags *core.CLIFlags) error {
 	}
 
 	if flags.Output == "JSON" {
-		return printJSON(map[string]string{
+		return printJSON(e.stdout, map[string]string{
 			"StylesPath":  styles,
 			".vale.ini":   cfg,
 			"vale-native": nativeExe,
@@ -451,10 +451,10 @@ func printDirs(_ []string, flags *core.CLIFlags) error {
 		{toCodeStyle("vale-native"), nativeExe, nativeFound},
 	}
 
-	return pterm.DefaultTable.WithHasHeader().WithData(tableData).Render()
+	return pterm.DefaultTable.WithWriter(e.stdout).WithHasHeader().WithData(tableData).Render()
 }
 
-func transform(args []string, flags *core.CLIFlags) error {
+func transform(e *env, args []string, flags *core.CLIFlags) error {
 	if len(args) != 1 {
 		return core.NewE100("transform", errors.New("one argument expected"))
 	} else if !system.FileExists(args[0]) {
@@ -481,11 +481,11 @@ func transform(args []string, flags *core.CLIFlags) error {
 		return err
 	}
 
-	fmt.Println(out)
+	fmt.Fprintln(e.stdout, out)
 	return nil
 }
 
-func pathInfo(_ []string, flags *core.CLIFlags) error {
+func pathInfo(e *env, _ []string, flags *core.CLIFlags) error {
 	system := map[string][]string{}
 
 	cfg, err := core.ReadPipeline(flags, false)
@@ -494,10 +494,10 @@ func pathInfo(_ []string, flags *core.CLIFlags) error {
 	}
 
 	system["configs"] = append(system["configs"], cfg.ConfigFiles...)
-	return printJSON(system)
+	return printJSON(e.stdout, system)
 }
 
-func loadConfigs(args []string, _ *core.CLIFlags) error {
+func loadConfigs(e *env, args []string, _ *core.CLIFlags) error {
 	if len(args) != 2 {
 		return core.NewE100("run", errors.New("two arguments expected"))
 	}
@@ -516,5 +516,5 @@ func loadConfigs(args []string, _ *core.CLIFlags) error {
 		return err
 	}
 
-	return printJSON(cfg)
+	return printJSON(e.stdout, cfg)
 }

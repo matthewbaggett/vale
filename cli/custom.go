@@ -1,6 +1,7 @@
-package main
+package cli
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"text/template"
@@ -24,7 +25,7 @@ type Data struct {
 }
 
 // PrintCustomAlerts formats the given alerts using a user-defined template.
-func PrintCustomAlerts(linted []*core.File, cfg *core.Config) (bool, error) {
+func PrintCustomAlerts(out io.Writer, linted []*core.File, cfg *core.Config) (bool, error) {
 	var alertCount int
 
 	path := cfg.Flags.Output
@@ -38,7 +39,7 @@ func PrintCustomAlerts(linted []*core.File, cfg *core.Config) (bool, error) {
 	}
 	text := string(b)
 
-	t, err := template.New(filepath.Base(path)).Funcs(sprig.TxtFuncMap()).Funcs(funcs).Parse(text)
+	t, err := template.New(filepath.Base(path)).Funcs(sprig.TxtFuncMap()).Funcs(templateFuncs(out)).Parse(text)
 	if err != nil {
 		return false, core.NewE100("template", err)
 	}
@@ -60,7 +61,7 @@ func PrintCustomAlerts(linted []*core.File, cfg *core.Config) (bool, error) {
 		})
 	}
 
-	return alertCount != 0, t.Execute(os.Stdout, Data{
+	return alertCount != 0, t.Execute(out, Data{
 		Files:       formatted,
 		LintedTotal: len(linted),
 	})

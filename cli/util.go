@@ -1,8 +1,9 @@
-package main
+package cli
 
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 
 	"github.com/pterm/pterm"
 
@@ -36,23 +37,23 @@ func getJSON(data interface{}) string {
 	return string(b)
 }
 
-func printJSON(t interface{}) error {
+func printJSON(out io.Writer, t interface{}) error {
 	b, err := json.MarshalIndent(t, "", "    ")
 	if err != nil {
-		fmt.Println("{}")
+		fmt.Fprintln(out, "{}")
 		return err
 	}
-	fmt.Println(string(b))
+	fmt.Fprintln(out, string(b))
 	return nil
 }
 
 // Send a JSON response after a local action.
-func sendResponse(msg string, err error) error {
+func sendResponse(out io.Writer, msg string, err error) error {
 	resp := Response{Msg: msg, Success: err == nil}
 	if !resp.Success {
 		resp.Error = err.Error()
 	}
-	return printJSON(resp)
+	return printJSON(out, resp)
 }
 
 func toCodeStyle(s string) string {

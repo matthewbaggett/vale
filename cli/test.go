@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"errors"
@@ -44,7 +44,7 @@ type testResult struct {
 }
 
 // runTests runs the test cases in the given files or directories.
-func runTests(args []string, flags *core.CLIFlags) error {
+func runTests(e *env, args []string, flags *core.CLIFlags) error {
 	paths, err := testsuite.Find(args)
 	if err != nil {
 		return core.NewE100("test", err)
@@ -90,9 +90,9 @@ func runTests(args []string, flags *core.CLIFlags) error {
 	}
 
 	if flags.Output == "JSON" {
-		err = reportTestsJSON(results, uncovered)
+		err = reportTestsJSON(e, results, uncovered)
 	} else {
-		err = reportTests(results, files, uncovered)
+		err = reportTests(e, results, files, uncovered)
 	}
 
 	// A case that could not run is a broken configuration, not a failing
@@ -123,7 +123,7 @@ func countBroken(results []testsuite.Result) int {
 	return n
 }
 
-func reportTests(results []testsuite.Result, files int, uncovered []string) error {
+func reportTests(e *env, results []testsuite.Result, files int, uncovered []string) error {
 	failed := 0
 
 	for _, r := range results {
@@ -136,36 +136,36 @@ func reportTests(results []testsuite.Result, files int, uncovered []string) erro
 		if r.Err != nil {
 			reason = "could not run"
 		}
-		fmt.Printf("\n%s %s %s\n\n",
+		fmt.Fprintf(e.stdout, "\n%s %s %s\n\n",
 			pterm.Red("✗"),
 			pterm.Bold.Sprint(r.Case.Name),
 			pterm.Gray("— "+reason))
 
 		if r.Case.About != "" {
-			fmt.Printf("  %s %s\n", pterm.Gray("about"), r.Case.About)
+			fmt.Fprintf(e.stdout, "  %s %s\n", pterm.Gray("about"), r.Case.About)
 		}
-		fmt.Printf("  %s  %s\n\n", pterm.Gray("from"), relPath(r.Case.Path))
+		fmt.Fprintf(e.stdout, "  %s  %s\n\n", pterm.Gray("from"), relPath(r.Case.Path))
 
 		switch {
 		case r.Err != nil:
-			fmt.Print(indentBlock(r.Err.Error()))
+			fmt.Fprint(e.stdout, indentBlock(r.Err.Error()))
 		case r.Case.Want != nil:
-			fmt.Print(renderDiff(testsuite.Diff(*r.Case.Want, r.Got)))
+			fmt.Fprint(e.stdout, renderDiff(testsuite.Diff(*r.Case.Want, r.Got)))
 		default:
-			fmt.Print(indentBlock(blockOrNone(r.Got)))
+			fmt.Fprint(e.stdout, indentBlock(blockOrNone(r.Got)))
 		}
 		if r.Tags != "" {
-			fmt.Printf("\n  %s  %s\n", pterm.Gray("tags"), r.Tags)
+			fmt.Fprintf(e.stdout, "\n  %s  %s\n", pterm.Gray("tags"), r.Tags)
 		}
 	}
 
 	if len(uncovered) > 0 {
-		fmt.Printf("\n%s %s\n\n",
+		fmt.Fprintf(e.stdout, "\n%s %s\n\n",
 			pterm.Red("✗"),
 			pterm.Bold.Sprintf("%d %s produced no alert in any case",
 				len(uncovered), pluralize("rule", len(uncovered))))
 		for _, rule := range uncovered {
-			fmt.Printf("    %s\n", rule)
+			fmt.Fprintf(e.stdout, "    %s\n", rule)
 		}
 	}
 
@@ -176,16 +176,16 @@ func reportTests(results []testsuite.Result, files int, uncovered []string) erro
 	}
 
 	if failed > 0 || len(uncovered) > 0 {
-		fmt.Println()
-		pterm.Error.Println(summary)
+		fmt.Fprintln(e.stdout)
+		pterm.Error.WithWriter(e.stdout).Println(summary)
 		return errTestFailed
 	}
 
-	pterm.Success.Println(summary)
+	pterm.Success.WithWriter(e.stdout).Println(summary)
 	return nil
 }
 
-func reportTestsJSON(results []testsuite.Result, uncovered []string) error {
+func reportTestsJSON(e *env, results []testsuite.Result, uncovered []string) error {
 	report := testReport{
 		Results:   make([]testResult, 0, len(results)),
 		Uncovered: uncovered,
@@ -216,7 +216,7 @@ func reportTestsJSON(results []testsuite.Result, uncovered []string) error {
 		report.Results = append(report.Results, out)
 	}
 
-	if err := printJSON(report); err != nil {
+	if err := printJSON(e.stdout, report); err != nil {
 		return err
 	}
 	if report.Failed > 0 || len(uncovered) > 0 {

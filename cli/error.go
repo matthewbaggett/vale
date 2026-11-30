@@ -1,18 +1,15 @@
-package main
+package cli
 
 import (
 	"errors"
 	"fmt"
 	"io"
 	"log"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/matthewbaggett/vale/v3/internal/core"
 )
-
-var logger = log.New(os.Stderr, "", 0)
 
 // asValeError returns err as Vale's own error, or wraps one that isn't --
 // from a library, say -- as an E100.
@@ -28,7 +25,7 @@ func asValeError(err error) *core.Error {
 func ShowError(err error, style string, out io.Writer) {
 	ve := asValeError(err)
 
-	logger.SetOutput(out)
+	logger := log.New(out, "", 0)
 	switch style {
 	case "JSON":
 		logger.Println(getJSON(struct {

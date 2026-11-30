@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"encoding/json"
@@ -250,7 +250,7 @@ func installHost(manifestJSON []byte, manifestFile, browser string) error {
 	}
 }
 
-func installNativeHost(args []string, _ *core.CLIFlags) error { //nolint:funlen
+func installNativeHost(e *env, args []string, _ *core.CLIFlags) error { //nolint:funlen
 	if len(args) != 1 {
 		return core.NewE100("host-install", errMissingBrowser)
 	}
@@ -268,7 +268,7 @@ func installNativeHost(args []string, _ *core.CLIFlags) error { //nolint:funlen
 	if err != nil {
 		return progressError("host-install", err, p)
 	}
-	pterm.Success.Println(fmt.Sprintf("wrote '%s'", cfgFile))
+	pterm.Success.WithWriter(e.stdout).Println(fmt.Sprintf("wrote '%s'", cfgFile))
 	p.Increment()
 
 	locations, err := getLocation(browser)
@@ -298,7 +298,7 @@ func installNativeHost(args []string, _ *core.CLIFlags) error { //nolint:funlen
 	if err != nil {
 		return progressError("host-install", err, p)
 	}
-	pterm.Success.Println(fmt.Sprintf("fetched '%s'", hostURL))
+	pterm.Success.WithWriter(e.stdout).Println(fmt.Sprintf("fetched '%s'", hostURL))
 	p.Increment()
 
 	manifestData := manifest{
@@ -337,13 +337,13 @@ func installNativeHost(args []string, _ *core.CLIFlags) error { //nolint:funlen
 	if err != nil {
 		return progressError("host-install", err, p)
 	}
-	pterm.Success.Println(fmt.Sprintf("installed '%s'", manifestFile))
+	pterm.Success.WithWriter(e.stdout).Println(fmt.Sprintf("installed '%s'", manifestFile))
 	p.Increment()
 
 	return nil
 }
 
-func uninstallNativeHost(args []string, _ *core.CLIFlags) error {
+func uninstallNativeHost(e *env, args []string, _ *core.CLIFlags) error {
 	if len(args) != 1 {
 		return core.NewE100("host-uninstall", errMissingBrowser)
 	}
@@ -372,7 +372,7 @@ func uninstallNativeHost(args []string, _ *core.CLIFlags) error {
 			}
 		}
 	}
-	pterm.Success.Println(steps[0])
+	pterm.Success.WithWriter(e.stdout).Println(steps[0])
 	p.Increment()
 
 	p.UpdateTitle(steps[1])
@@ -390,7 +390,7 @@ func uninstallNativeHost(args []string, _ *core.CLIFlags) error {
 		return progressError("host-uninstall", err, p)
 	}
 
-	pterm.Success.Println(steps[1])
+	pterm.Success.WithWriter(e.stdout).Println(steps[1])
 	p.Increment()
 
 	return nil
