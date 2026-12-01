@@ -122,3 +122,55 @@ func TestCommentIsSegmented(t *testing.T) {
 		})
 	}
 }
+
+func TestUnquoted(t *testing.T) {
+	tests := []struct{ in, want string }{
+		{`$m = '**/*.md';`, `$m = '       ';`},
+		{`a = "x // y"; // real`, `a = "      "; // real`},
+		{`say("it's"); // don't`, `say("    "); // don't`},
+		{`"esc \" // inside" // out`, `"                " // out`},
+		{`no quotes // here`, `no quotes // here`},
+		{`it's one apostrophe // c`, `it's one apostrophe // c`},
+	}
+	for _, tt := range tests {
+		got := unquoted(tt.in)
+		if got != tt.want {
+			t.Errorf("unquoted(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+		if len(got) != len(tt.in) {
+			t.Errorf("unquoted(%q) changed the length", tt.in)
+		}
+	}
+}
+
+// The delimiter reader linted raw code when a string held '/*', and it let a one-line
+// block comment swallow every line up to the next '*/'.
+func TestDelimiterReaderComments(t *testing.T) {
+	tests := []struct {
+		name string
+		doc  string
+		want []string
+	}{
+		{"marker in a string", "<?php\n$m = '**/*.md';\n$x = 1;\n// A note.\n", []string{"// A note."}},
+		{"one-line block", "<?php\n/** One line. */\n$x = 1;\n$y = 2;\n", []string{"/** One line. */"}},
+		{"one-line block then code", "<?php\n/** First. */\n$x = 1;\n/* Second. */\n", []string{"/** First. */", "/* Second. */"}},
+		{"multi-line block", "<?php\n/**\n * Two lines.\n */\n$x = 1;\n", []string{"/**\n * Two lines.\n */"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			linter := demoLinter(t)
+			var got []string
+			linter.BlockHook = func(b nlp.Block) {
+				if strings.HasPrefix(b.Scope, "text.comment") {
+					got = append(got, strings.TrimSpace(b.Text))
+				}
+			}
+			if _, err := linter.LintStringAs(tt.doc, "main.php"); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Join(got, "|") != strings.Join(tt.want, "|") {
+				t.Errorf("comment blocks = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

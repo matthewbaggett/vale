@@ -117,10 +117,12 @@ func (l *Linter) lintCodeOld(f *core.File) error {
 			} else {
 				block.WriteString(line)
 			}
-		} else if match = inline.FindString(line); len(match) > 0 {
+		} else if loc := inline.FindStringIndex(unquoted(line)); loc != nil && loc[1] > loc[0] {
 			// We've found an inline comment. We need padding here in order to
 			// calculate the column span because, for example, a line like
-			// 'print("foo") # ...' will be condensed to '# ...'.
+			// 'print("foo") # ...' will be condensed to '# ...'. A marker inside a
+			// string, such as '**/*.md', is not a comment, so unquoted() hides it.
+			match = line[loc[0]:loc[1]]
 			padding = lnLength - len(match)
 
 			match = maskURLs(match)
@@ -131,13 +133,59 @@ func (l *Linter) lintCodeOld(f *core.File) error {
 					return err
 				}
 			}
-		} else if match = blockStart.FindString(line); len(match) > 0 && !ignore {
-			// We've found the start of a block comment.
-			block.WriteString(line)
-			inBlock = true
+		} else if loc := blockStart.FindStringIndex(unquoted(line)); loc != nil && loc[1] > loc[0] && !ignore {
+			// We've found the start of a block comment. A block that also ends on
+			// this line, such as '/** One line. */', is the whole comment. Without
+			// this check it would swallow each line up to the next end marker.
+			if end := blockEnd.FindStringIndex(unquoted(line)); end != nil && end[1] >= loc[0]+4 {
+				match = maskURLs(line[loc[0]:end[1]])
+				b := nlp.NewBlock(
+					match, match, fmt.Sprintf(scope, "text.comment.block"))
+				if !(skipAll || skipBlock) {
+					if err := l.lintCommentBlock(f, b, lines, loc[0]); err != nil {
+						return err
+					}
+				}
+			} else {
+				block.WriteString(line)
+				inBlock = true
+			}
 		} else if match = blockEnd.FindString(line); len(match) > 0 {
 			ignore = !ignore
 		}
 	}
 	return nil
+}
+
+// unquoted returns line with the text inside each closed string literal blanked out, so the
+// result has the same length and the same offsets as line. A comment marker inside a string,
+// such as the '/*' of '**/*.md', is then not a comment. A quote with no closing quote on the
+// line stays as it is, because it could be an apostrophe.
+func unquoted(line string) string {
+	out := []byte(line)
+	for i := 0; i < len(out); i++ {
+		q := out[i]
+		if q != '"' && q != '\'' {
+			continue
+		}
+		end := -1
+		for j := i + 1; j < len(out); j++ {
+			if out[j] == '\\' {
+				j++
+				continue
+			}
+			if out[j] == q {
+				end = j
+				break
+			}
+		}
+		if end < 0 {
+			continue
+		}
+		for j := i + 1; j < end; j++ {
+			out[j] = ' '
+		}
+		i = end
+	}
+	return string(out)
 }
