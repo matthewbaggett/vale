@@ -146,7 +146,7 @@ func markdocIdent(s []byte) []byte {
 	for i < len(s) {
 		c := s[i]
 		letter := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-		if !letter && (i == 0 || ((c < '0' || c > '9') && c != '-' && c != '_')) {
+		if !letter && (i == 0 || !((c >= '0' && c <= '9') || c == '-' || c == '_')) {
 			break
 		}
 		i++

@@ -78,11 +78,10 @@ func printVerboseAlert(f *core.File, wrap bool) (int, int, int) {
 			errors++
 		}
 		loc = fmt.Sprintf("%d:%d", a.Line, a.Span[0])
-		// Output is best-effort: a failed write to stdout has no recovery.
-		_ = table.Append([]string{loc, level, a.Message, a.Check})
+		table.Append([]string{loc, level, a.Message, a.Check})
 	}
 	fmt.Println()
-	_ = table.Render()
+	table.Render()
 	fmt.Println()
 	return errors, warnings, notifications
 }

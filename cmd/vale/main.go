@@ -26,7 +26,7 @@ func stat() bool {
 
 func looksLikeStdin(s string) int {
 	isDir := system.IsDir(s)
-	if !system.FileExists(s) && !isDir && s != "" {
+	if !(system.FileExists(s) || isDir) && s != "" {
 		return 1
 	} else if isDir {
 		return 0

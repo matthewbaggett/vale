@@ -171,13 +171,11 @@ func TestScenarios(t *testing.T) {
 		}
 		pending := map[string]map[string]edit{}
 		edits.Range(func(k, v any) bool {
-			key, _ := k.(string)
-			parts := strings.SplitN(key, "\x00", 2)
+			parts := strings.SplitN(k.(string), "\x00", 2)
 			if pending[parts[0]] == nil {
 				pending[parts[0]] = map[string]edit{}
 			}
-			e, _ := v.(edit)
-			pending[parts[0]][parts[1]] = e
+			pending[parts[0]][parts[1]] = v.(edit)
 			return true
 		})
 		for path, cases := range pending {

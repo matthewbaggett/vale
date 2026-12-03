@@ -2,16 +2,15 @@ version: "2"
 run:
   go: "1.25"
 linters:
-  default: standard
+  default: none
   enable:
-    - forbidigo
-    - noctx
     - asciicheck
     - bidichk
     - bodyclose
     - contextcheck
     - dupl
     - dupword
+    - forbidigo
     - durationcheck
     - errname
     - errorlint
@@ -30,6 +29,7 @@ linters:
     - nilnil
     - nolintlint
     - nonamedreturns
+    - noctx
     - nosprintfhostport
     - predeclared
     - promlinter

@@ -120,7 +120,7 @@ func (mathBlockParser) Continue(node ast.Node, reader text.Reader, _ parser.Cont
 		return parser.Close
 	}
 
-	pos, padding := util.IndentPositionPadding(line, 0, 0, n.indent)
+	pos, padding := util.DedentPosition(line, 0, n.indent)
 	node.Lines().Append(text.NewSegmentPadding(segment.Start+pos, segment.Stop, padding))
 	reader.AdvanceAndSetPadding(segment.Stop-segment.Start-pos-1, padding)
 	return parser.Continue | parser.NoChildren

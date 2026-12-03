@@ -120,10 +120,9 @@ func (s *mdxScan) walk(line []byte, expr bool) int {
 			continue
 		}
 		if s.quote != 0 {
-			switch c {
-			case '\\':
+			if c == '\\' {
 				i++
-			case s.quote:
+			} else if c == s.quote {
 				s.quote = 0
 				s.note(c)
 			}

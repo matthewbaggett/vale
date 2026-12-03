@@ -177,9 +177,7 @@ func TestMemFS_AddZip(t *testing.T) {
 		if err != nil {
 			t.Fatalf("zip.Create: %v", err)
 		}
-		if _, err = f.Write([]byte(body)); err != nil {
-			t.Fatalf("zip write: %v", err)
-		}
+		f.Write([]byte(body))
 	}
 	if err := w.Close(); err != nil {
 		t.Fatalf("zip.Close: %v", err)

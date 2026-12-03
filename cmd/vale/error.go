@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"os"
@@ -50,11 +51,11 @@ func ShowError(err error, style string, out io.Writer) {
 		first, _, _ := strings.Cut(ve.Msg, "\n")
 		switch {
 		case ve.Path != "":
-			logger.Printf("%s:%d:%s:%s", filepath.ToSlash(ve.Path), ve.Line, ve.Code, first)
+			logger.Println(fmt.Sprintf("%s:%d:%s:%s", filepath.ToSlash(ve.Path), ve.Line, ve.Code, first))
 		case ve.Context != "":
-			logger.Printf("[%s]:%s:%s", ve.Context, ve.Code, first)
+			logger.Println(fmt.Sprintf("[%s]:%s:%s", ve.Context, ve.Code, first))
 		default:
-			logger.Printf("%s:%s", ve.Code, first)
+			logger.Println(fmt.Sprintf("%s:%s", ve.Code, first))
 		}
 	default:
 		logger.Println(err)

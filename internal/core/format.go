@@ -55,11 +55,12 @@ func FindRuleFile(fsys system.FS, stem string) (string, bool) {
 // CommentsByNormedExt determines what parts of a file we should lint -- e.g.,
 // we only want to lint ; comments in a Clojure file.
 //
-// When possible, tree-sitter grammars determine the comment delimiters for a
-// given file; see the `lint/code` package. Only Clojure (no bundled grammar
-// uses `;` comments) and PowerShell (a stand-in grammar would lose `<# #>`
-// block interiors) remain here.
+// Deprecated: When possible, we now use tree-sitter grammars to determine the
+// comment delimiters for a given file. See the `lint/code` package for more
+// information.
 //
+// Only Clojure (no bundled grammar uses `;` comments) and PowerShell (a
+// stand-in grammar would lose `<# #>` block interiors) remain here.
 // CommentsByNormedExt is how each code format's comments are found when
 // its tree-sitter grammar is not installed: the pattern of a line comment,
 // and of a block comment's first and last lines. `$^` matches nothing, for

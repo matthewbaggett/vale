@@ -515,9 +515,9 @@ func shadowMerge(primary *ini.File, secondary *ini.File) {
 
 			primaryKey, _ := primarySection.GetKey(keyName)
 			if primaryKey == nil {
-				_, _ = primarySection.NewKey(keyName, keyValue) // a section-less merge key cannot fail
+				primarySection.NewKey(keyName, keyValue)
 			} else {
-				_ = primaryKey.AddShadow(keyValue)
+				primaryKey.AddShadow(keyValue)
 			}
 		}
 	}

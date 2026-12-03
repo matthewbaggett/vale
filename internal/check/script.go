@@ -130,9 +130,7 @@ func (s Script) Run(blk nlp.Block, _ *core.File, cfg *core.Config) ([]core.Alert
 	}
 
 	for _, match := range parseMatches(compiled.Get("matches").Array()) {
-		// parseMatches stores `begin` and `end` as int.
-		begin, _ := match["begin"].(int)
-		end, _ := match["end"].(int)
+		begin, end := match["begin"].(int), match["end"].(int)
 		matchText := blk.Text[begin:end]
 		// NOTE: We can't call `makeAlert` here because `script`-based rules
 		// don't use our custom regexp2 library, which means the offsets
@@ -171,11 +169,9 @@ func parseMatches(a []interface{}) []map[string]interface{} {
 	matches := []map[string]interface{}{}
 	for _, i := range a {
 		m, _ := i.(map[string]interface{})
-		begin, _ := m["begin"].(int64)
-		end, _ := m["end"].(int64)
 		match := map[string]interface{}{
-			"begin": int(begin),
-			"end":   int(end),
+			"begin": int(m["begin"].(int64)),
+			"end":   int(m["end"].(int64)),
 		}
 
 		if msg, ok := m["message"].(string); ok {

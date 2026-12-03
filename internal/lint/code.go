@@ -106,7 +106,7 @@ func (l *Linter) lintCodeOld(f *core.File) error {
 				txt = maskURLs(txt)
 				b := nlp.NewBlock(
 					txt, txt, fmt.Sprintf(scope, "text.comment.block"))
-				if !skipAll && !skipBlock {
+				if !(skipAll || skipBlock) {
 					if err := l.lintCommentBlock(f, b, lines+1, 0); err != nil {
 						return err
 					}
@@ -126,7 +126,7 @@ func (l *Linter) lintCodeOld(f *core.File) error {
 			match = maskURLs(match)
 			b := nlp.NewBlock(
 				match, match, fmt.Sprintf(scope, "text.comment.line"))
-			if !skipAll && !skipInline {
+			if !(skipAll || skipInline) {
 				if err := l.lintCommentBlock(f, b, lines, padding-1); err != nil {
 					return err
 				}

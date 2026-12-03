@@ -153,7 +153,7 @@ func (re *Regexp) MatchStringStd(s string) bool {
 func (re *Regexp) FindAllString(s string, n int) []string {
 	var result []string
 	re.eachMatch(s, n, func(m *regexp2.Match) {
-		result = append(result, m.String())
+		result = append(result, m.Group.String())
 	})
 	return result
 }
@@ -175,8 +175,8 @@ func (re *Regexp) FindAllStringIndex(s string, n int) [][]int {
 	var result [][]int
 	re.eachMatch(s, n, func(m *regexp2.Match) {
 		result = append(result, []int{
-			m.RuneIndex,
-			m.RuneIndex + m.RuneLength,
+			m.Group.RuneIndex,
+			m.Group.RuneIndex + m.Group.RuneLength,
 		})
 	})
 	return result

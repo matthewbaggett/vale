@@ -382,8 +382,7 @@ func validateDefinition(generic map[string]interface{}, path string) error {
 	}
 
 	if level, ok := generic["level"]; ok {
-		name, isString := level.(string)
-		if !isString || !core.StringInSlice(name, core.AlertLevels) {
+		if level == nil || !core.StringInSlice(level.(string), core.AlertLevels) {
 			return core.NewE201FromTarget(
 				fmt.Sprintf("'level' must be one of %v", core.AlertLevels),
 				"level",
@@ -391,7 +390,7 @@ func validateDefinition(generic map[string]interface{}, path string) error {
 		}
 	}
 
-	if code, isBool := generic["code"].(bool); isBool && code {
+	if generic["code"] != nil && generic["code"].(bool) {
 		return core.NewE201FromTarget(
 			"`code` is deprecated; please use `scope: raw` instead.",
 			"code",
@@ -513,12 +512,10 @@ func updateExceptions(cfg *core.Config, previous []string, current []string, voc
 		err error
 	}
 	n := len(previous)
-	cached := cfg.Cached("exceptions:"+regex, func() any {
+	v := cfg.Cached("exceptions:"+regex, func() any {
 		re, err := rx.CompileList(regex, n)
 		return compiled{re, err}
-	})
-	// Only `compiled` is stored under this key, so the zero value is unreachable.
-	v, _ := cached.(compiled)
+	}).(compiled) //nolint:errcheck // only compiled is stored under this key
 	return v.re, v.err
 }
 

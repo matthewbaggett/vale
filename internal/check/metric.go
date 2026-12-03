@@ -44,7 +44,7 @@ func NewMetric(_ *core.Config, generic baseCheck, path string) (Metric, error) {
 	}
 
 	rule.path = path
-	rule.Scope = measuredScope(rule.Scope)
+	rule.Definition.Scope = measuredScope(rule.Definition.Scope)
 	rule.Formula = headings.ReplaceAllString(rule.Formula, "heading_$1")
 
 	return rule, nil
@@ -109,7 +109,7 @@ func (o Metric) Run(blk nlp.Block, _ *core.File, _ *core.Config) ([]core.Alert, 
 			o.Name, "condition", o.path, err, errors.Is(ctx.Err(), context.DeadlineExceeded))
 	}
 
-	if matched, isBool := match.(bool); isBool && matched {
+	if match.(bool) {
 		a := core.Alert{Check: o.Name, Severity: o.Level, Span: []int{1, 1},
 			Link: o.Link}
 		a.Message, a.Description = formatMessages(
