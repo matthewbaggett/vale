@@ -27,11 +27,11 @@ func NewReadability(_ *core.Config, generic baseCheck, path string) (Readability
 	}
 
 	if core.AllStringsInSlice(rule.Metrics, readabilityMetrics) {
-		rule.Definition.Scope = measuredScope(rule.Definition.Scope)
-	} else if len(rule.Definition.Scope) == 0 {
+		rule.Scope = measuredScope(rule.Scope)
+	} else if len(rule.Scope) == 0 {
 		// A rule naming a metric this check doesn't know has always run on
 		// `text`, the default an unset scope used to compile to.
-		rule.Definition.Scope = []string{"text"}
+		rule.Scope = []string{"text"}
 	}
 
 	return rule, nil

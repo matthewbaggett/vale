@@ -212,11 +212,11 @@ type ruleToken struct {
 func (a dictConfig) compoundRuleTokens(rule string) []ruleToken {
 	var out []ruleToken
 	for i := 0; i < len(rule); {
-		switch c := rule[i]; {
-		case c == '*' || c == '?':
+		switch c := rule[i]; c {
+		case '*', '?':
 			out = append(out, ruleToken{op: string(c)})
 			i++
-		case c == '(':
+		case '(':
 			end := strings.IndexByte(rule[i:], ')')
 			if end < 0 {
 				out = append(out, ruleToken{flag: rule[i+1:]})

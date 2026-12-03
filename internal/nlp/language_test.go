@@ -29,7 +29,11 @@ func TestRegisterLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if lang := got.(*tag.Tagger).Language(); lang != "de" {
+	tg, isTagger := got.(*tag.Tagger)
+	if !isTagger {
+		t.Fatalf("tagger is %T, want *tag.Tagger", got)
+	}
+	if lang := tg.Language(); lang != "de" {
 		t.Errorf("tagger language = %q, want the German model", lang)
 	}
 

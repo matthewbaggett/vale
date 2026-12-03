@@ -27,7 +27,11 @@ func compileCondition(src string) (func(FileFields) (bool, error), error) {
 		if runErr != nil {
 			return false, runErr
 		}
-		return out.(bool), nil
+		matched, isBool := out.(bool)
+		if !isBool {
+			return false, fmt.Errorf("condition must be a boolean, got %T", out)
+		}
+		return matched, nil
 	}, nil
 }
 

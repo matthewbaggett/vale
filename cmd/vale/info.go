@@ -181,9 +181,10 @@ func section(w io.Writer, title string, rows [][]string) {
 
 	table := newBorderlessTable(w, tw.WrapNone)
 	for _, row := range rows {
-		table.Append(row)
+		// Output is best-effort: a failed write has no recovery.
+		_ = table.Append(row)
 	}
-	table.Render()
+	_ = table.Render()
 	fmt.Fprintln(w)
 }
 

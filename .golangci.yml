@@ -2,8 +2,10 @@ version: "2"
 run:
   go: "1.25"
 linters:
-  default: none
+  default: standard
   enable:
+    - forbidigo
+    - noctx
     - asciicheck
     - bidichk
     - bodyclose
@@ -48,6 +50,12 @@ linters:
       package-average: 10
     errcheck:
       check-type-assertions: true
+    forbidigo:
+      forbid:
+        - pattern: '^log\.Fatal.*$'
+          msg: return an error to main instead
+        - pattern: '^http\.(DefaultClient|Get|Post|Head|PostForm)$'
+          msg: use a client with a timeout
     gocritic:
       settings:
         captLocal:
@@ -89,6 +97,12 @@ linters:
         - github.com/jmoiron/sqlx
   exclusions:
     generated: lax
+    rules:
+      - path: '(^|/)main\.go$'
+        linters: [forbidigo]
+        text: 'log\.Fatal'
+      - path: '_test\.go$'
+        linters: [noctx]
     presets:
       - comments
       - common-false-positives

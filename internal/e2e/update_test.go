@@ -64,7 +64,7 @@ func rewrite(path string, cases map[string]edit) error {
 		if strings.HasSuffix(strings.TrimSpace(line), "|") {
 			for i+1 < len(src) && (src[i+1] == "" || strings.HasPrefix(src[i+1], "      ")) {
 				// A blank line only continues the block if more of it follows.
-				if src[i+1] == "" && !(i+2 < len(src) && strings.HasPrefix(src[i+2], "      ")) {
+				if src[i+1] == "" && (i+2 >= len(src) || !strings.HasPrefix(src[i+2], "      ")) {
 					break
 				}
 				i++

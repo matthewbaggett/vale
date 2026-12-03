@@ -233,7 +233,7 @@ func NewSequence(cfg *core.Config, generic baseCheck, path string) (Sequence, er
 		rule.exceptRe = append(rule.exceptRe, re)
 	}
 
-	rule.Definition.Scope = sentenceScope(rule.Definition.Scope)
+	rule.Scope = sentenceScope(rule.Scope)
 	rule.filter = rule.literals()
 	rule.anchorAt = rule.pickAnchor()
 
@@ -322,7 +322,12 @@ func (s Sequence) Pattern() string {
 func makeTokens(s *Sequence, generic baseCheck) error {
 	group := 0
 
-	for _, token := range generic["tokens"].([]interface{}) {
+	tokens, isList := generic["tokens"].([]interface{})
+	if !isList {
+		return fmt.Errorf("'tokens' must be a list, got %T", generic["tokens"])
+	}
+
+	for _, token := range tokens {
 		tok := NLPToken{}
 		if err := mapstructure.WeakDecode(token, &tok); err != nil {
 			return err

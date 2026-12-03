@@ -2,6 +2,7 @@ package lint
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"io"
 	"os/exec"
@@ -43,7 +44,7 @@ type extProc struct {
 func startExtProc(argv, attrs []string) (*extProc, error) {
 	args := append(append([]string{}, argv[1:]...), attrs...)
 
-	cmd := exec.Command(argv[0], args...) //nolint:gosec // argv is ours
+	cmd := exec.CommandContext(context.Background(), argv[0], args...) //nolint:gosec // argv is ours
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err

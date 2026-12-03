@@ -66,7 +66,11 @@ func TestLoadLanguageModels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := tagger.(*tag.Tagger).Language(); got != "fr" {
+	tg, isTagger := tagger.(*tag.Tagger)
+	if !isTagger {
+		t.Fatalf("tagger is %T, want *tag.Tagger", tagger)
+	}
+	if got := tg.Language(); got != "fr" {
 		t.Errorf("the model under xx is the French one, got language %q", got)
 	}
 

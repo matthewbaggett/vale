@@ -230,7 +230,9 @@ func script(name string, alert core.Alert, cfg *core.Config) ([]string, error) {
 
 func compileAction(file string, fsys system.FS) (*tengo.Compiled, error) {
 	if cached, ok := scripts.Load(file); ok {
-		return cached.(*tengo.Compiled), nil
+		if compiled, isCompiled := cached.(*tengo.Compiled); isCompiled {
+			return compiled, nil
+		}
 	}
 
 	source, err := fsys.ReadFile(file)

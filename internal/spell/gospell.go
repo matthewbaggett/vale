@@ -444,7 +444,7 @@ func (s *goSpell) isWordUpper(word string) bool {
 		if hasFlag(f.Flags, s.affix.CompoundOnly) {
 			continue
 		}
-		if hasFlag(f.Flags, s.affix.KeepCaseFlag) && !(s.hasSharp(f.Word) && !s.hasSharp(word)) {
+		if hasFlag(f.Flags, s.affix.KeepCaseFlag) && (!s.hasSharp(f.Word) || s.hasSharp(word)) {
 			continue
 		}
 		return true
@@ -817,8 +817,8 @@ func (s *goSpell) compoundFrom(seg string, rest []rune, word string, folded bool
 	}
 
 	last := string(rest)
-	if end, isEnd := s.segment(last); isEnd && end.end && !(folded && end.keep) &&
-		!(s.checkDup && last == seg) && (!end.upper || initialUpper(word)) &&
+	if end, isEnd := s.segment(last); isEnd && end.end && (!folded || !end.keep) &&
+		(!s.checkDup || last != seg) && (!end.upper || initialUpper(word)) &&
 		!s.repMakesWord(seg+last, cur.sofar+last) {
 		if next != nil {
 			// Hunspell forbids a duplicate only at the end: foofoobar is

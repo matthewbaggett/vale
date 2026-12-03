@@ -119,8 +119,8 @@ func unsetEnv(t *testing.T, names ...string) {
 	t.Helper()
 	for _, name := range names {
 		if old, found := os.LookupEnv(name); found {
-			os.Unsetenv(name)                          //nolint:errcheck
-			t.Cleanup(func() { os.Setenv(name, old) }) //nolint:errcheck
+			_ = os.Unsetenv(name)
+			t.Cleanup(func() { _ = os.Setenv(name, old) })
 		}
 	}
 }

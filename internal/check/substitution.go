@@ -480,7 +480,9 @@ var expansions sync.Map // pattern -> []string
 
 func expansionsFor(term string) []string {
 	if cached, ok := expansions.Load(term); ok {
-		return cached.([]string)
+		if out, isList := cached.([]string); isList {
+			return out
+		}
 	}
 
 	out := expandPattern(term)

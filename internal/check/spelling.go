@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -65,8 +64,16 @@ func addFilters(s *Spelling, generic baseCheck, _ *core.Config) error {
 		// We pre-compile user-provided filters for efficiency.
 		//
 		// NOTE: This makes a big difference: ~50s -> ~13s.
-		for _, filter := range generic["filters"].([]interface{}) {
-			pat, err := regexp.Compile(filter.(string))
+		filters, isList := generic["filters"].([]interface{})
+		if !isList {
+			return fmt.Errorf("'filters' must be a list, got %T", generic["filters"])
+		}
+		for _, filter := range filters {
+			expr, isString := filter.(string)
+			if !isString {
+				return fmt.Errorf("'filters' entries must be strings, got %T", filter)
+			}
+			pat, err := regexp.Compile(expr)
 			if err != nil {
 				return err
 			}
@@ -81,12 +88,19 @@ func addExceptions(s *Spelling, generic baseCheck, cfg *core.Config) error {
 	if generic["ignore"] != nil {
 		// Backwards compatibility: we need to be able to accept a single
 		// or an array.
-		if reflect.TypeOf(generic["ignore"]).String() == "string" {
-			s.Ignore = append(s.Ignore, generic["ignore"].(string))
-		} else {
-			for _, ignore := range generic["ignore"].([]interface{}) {
-				s.Ignore = append(s.Ignore, ignore.(string))
+		switch ignore := generic["ignore"].(type) {
+		case string:
+			s.Ignore = append(s.Ignore, ignore)
+		case []interface{}:
+			for _, entry := range ignore {
+				term, isString := entry.(string)
+				if !isString {
+					return fmt.Errorf("'ignore' entries must be strings, got %T", entry)
+				}
+				s.Ignore = append(s.Ignore, term)
 			}
+		default:
+			return fmt.Errorf("'ignore' must be a string or a list, got %T", ignore)
 		}
 		delete(generic, "ignore")
 	}

@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/pterm/pterm"
 
@@ -38,8 +40,23 @@ func getJSON(data interface{}) string {
 	return string(b)
 }
 
+// httpTimeout bounds a whole request, so a stalled server cannot hang Vale.
+const httpTimeout = 2 * time.Minute
+
+var httpClient = &http.Client{Timeout: httpTimeout}
+
+// httpGet fetches url with a client that has a timeout. The caller closes the
+// response body.
+func httpGet(url string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	return httpClient.Do(req)
+}
+
 func fetchJSON(url string) ([]byte, error) {
-	resp, err := http.Get(url) //nolint:gosec,noctx
+	resp, err := httpGet(url)
 	if err != nil {
 		return []byte{}, err
 	}

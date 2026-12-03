@@ -257,7 +257,7 @@ func docSelection(term string) (string, bool) {
 // rule and the walker agree on it without sharing state.
 func docID(sel string) string {
 	h := fnv.New32a()
-	h.Write([]byte(sel)) //nolint:errcheck // hash writes cannot fail
+	_, _ = h.Write([]byte(sel)) // hash writes cannot fail
 	return fmt.Sprintf("%08x", h.Sum32())
 }
 

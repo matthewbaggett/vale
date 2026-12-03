@@ -221,10 +221,12 @@ func diffLines(want, got string) string {
 
 	for _, line := range testsuite.Diff(want, got) {
 		color := dim
-		if line.Op == testsuite.Del {
+		switch line.Op {
+		case testsuite.Del:
 			color = red
-		} else if line.Op == testsuite.Add {
+		case testsuite.Add:
 			color = green
+		case testsuite.Same:
 		}
 		fmt.Fprintf(&b, "  %s%c %s%s\n", color, line.Op, line.Text, reset)
 	}

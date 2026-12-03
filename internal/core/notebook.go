@@ -204,11 +204,13 @@ func blankFirstLine(text string) string {
 // hold, so the value's parts start after it.
 func sourceValue(source *yaml.Node, srcLines []string, prefix string) ScopedValue {
 	var nodes []*yaml.Node
-	switch {
-	case source.Kind == yaml.ScalarNode:
+	switch source.Kind {
+	case yaml.ScalarNode:
 		nodes = []*yaml.Node{source}
-	case source.Kind == yaml.SequenceNode:
+	case yaml.SequenceNode:
 		nodes = source.Content
+	case yaml.DocumentNode, yaml.MappingNode, yaml.AliasNode:
+		// Not a cell source: there is nothing to place.
 	}
 
 	sv := ScopedValue{Joined: source.Kind == yaml.SequenceNode}

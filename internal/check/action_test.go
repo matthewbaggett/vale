@@ -378,7 +378,10 @@ func TestSuggestForPrefersVocabulary(t *testing.T) {
 	if err = mgr.AddRuleFromFile("T.Spelling", filepath.Join(sp, "T", "Spelling.yml")); err != nil {
 		t.Fatal(err)
 	}
-	rule := mgr.Rules()["T.Spelling"].(Spelling)
+	rule, isSpelling := mgr.Rules()["T.Spelling"].(Spelling)
+	if !isSpelling {
+		t.Fatalf("T.Spelling is %T, want Spelling", mgr.Rules()["T.Spelling"])
+	}
 
 	plain := rule.SuggestFor("kubadm", nil)
 	if len(plain) > 0 && plain[0] == "kubeadm" {

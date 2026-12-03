@@ -41,9 +41,9 @@ type ExtendedHTMLWriter struct {
 }
 
 func (w *ExtendedHTMLWriter) WriteComment(n org.Comment) {
-	w.HTMLWriter.WriteString("<!-- ")
-	w.HTMLWriter.WriteString(n.Content)
-	w.HTMLWriter.WriteString(" -->\n")
+	w.WriteString("<!-- ")
+	w.WriteString(n.Content)
+	w.WriteString(" -->\n")
 }
 
 // WriteKeyword writes a prose keyword where it is: the title as a heading,
@@ -59,9 +59,9 @@ func (w *ExtendedHTMLWriter) WriteKeyword(k org.Keyword) {
 
 	value := w.inline(k.Value)
 	if key == "TITLE" || key == "SUBTITLE" {
-		w.HTMLWriter.WriteString(`<h1 class="title">` + value + "</h1>\n")
+		w.WriteString(`<h1 class="title">` + value + "</h1>\n")
 	} else {
-		w.HTMLWriter.WriteString(`<p class="` + strings.ToLower(key) + `">` + value + "</p>\n")
+		w.WriteString(`<p class="` + strings.ToLower(key) + `">` + value + "</p>\n")
 	}
 }
 
@@ -70,7 +70,7 @@ func (w *ExtendedHTMLWriter) inline(value string) string {
 	d := orgConverter.Parse(strings.NewReader(value), "")
 	if d.Error == nil && len(d.Nodes) == 1 {
 		if p, ok := d.Nodes[0].(org.Paragraph); ok {
-			return w.HTMLWriter.WriteNodesAsString(p.Children...)
+			return w.WriteNodesAsString(p.Children...)
 		}
 	}
 	return html.EscapeString(value)
@@ -81,9 +81,9 @@ func (w *ExtendedHTMLWriter) inline(value string) string {
 // document, and an alert in one was then reported wherever the text next
 // happened to match.
 func (w *ExtendedHTMLWriter) WriteFootnoteDefinition(f org.FootnoteDefinition) {
-	w.HTMLWriter.WriteString(`<div class="footnote-definition">` + "\n")
+	w.WriteString(`<div class="footnote-definition">` + "\n")
 	org.WriteNodes(w.HTMLWriter, f.Children...)
-	w.HTMLWriter.WriteString("</div>\n")
+	w.WriteString("</div>\n")
 }
 
 // WriteFootnoteLink writes an inline footnote's text and nothing for a

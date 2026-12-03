@@ -68,11 +68,15 @@ func RegisterLanguage(lang string, model LanguageModel) {
 // language when the full tag ("pt-BR") has nothing of its own.
 func languageFor(lang string) (*languageEntry, bool) {
 	if e, ok := languages.Load(lang); ok {
-		return e.(*languageEntry), true
+		if entry, isEntry := e.(*languageEntry); isEntry {
+			return entry, true
+		}
 	}
 	base, _, _ := strings.Cut(lang, "-")
 	if e, ok := languages.Load(base); ok {
-		return e.(*languageEntry), true
+		if entry, isEntry := e.(*languageEntry); isEntry {
+			return entry, true
+		}
 	}
 	return nil, false
 }
@@ -90,8 +94,10 @@ var segmenters sync.Map // lang -> *segment.Segmenter
 // configuration mistake.
 func segmenterFor(lang string) *segment.Segmenter {
 	lang = normalizeLang(lang)
-	if s, ok := segmenters.Load(lang); ok {
-		return s.(*segment.Segmenter)
+	if cached, ok := segmenters.Load(lang); ok {
+		if seg, isSeg := cached.(*segment.Segmenter); isSeg {
+			return seg
+		}
 	}
 
 	var s *segment.Segmenter
@@ -108,7 +114,10 @@ func segmenterFor(lang string) *segment.Segmenter {
 		panic("nlp: loading the sentence segmentation model for " + lang + ": " + err.Error())
 	}
 	actual, _ := segmenters.LoadOrStore(lang, s)
-	return actual.(*segment.Segmenter)
+	if seg, isSeg := actual.(*segment.Segmenter); isSeg {
+		return seg
+	}
+	return s
 }
 
 // Segment splits text into the sentences of the given language.

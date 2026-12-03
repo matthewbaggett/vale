@@ -48,16 +48,15 @@ func init() {
 		}
 		return newBorderlessTable(os.Stdout, wrapMode)
 	}
-	funcs["addRow"] = func(t *tablewriter.Table, r []string) *tablewriter.Table {
-		t.Append(r)
-		return t
+	funcs["addRow"] = func(t *tablewriter.Table, r []string) (*tablewriter.Table, error) {
+		return t, t.Append(r)
 	}
-	funcs["renderTable"] = func(t *tablewriter.Table) *tablewriter.Table {
+	funcs["renderTable"] = func(t *tablewriter.Table) (*tablewriter.Table, error) {
 		fmt.Println()
-		t.Render()
+		err := t.Render()
 		fmt.Println()
 		t.Reset()
-		return t
+		return t, err
 	}
 	funcs["jsonEscape"] = func(i string) string {
 		b, err := json.Marshal(i)

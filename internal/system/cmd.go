@@ -2,6 +2,7 @@ package system
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -19,7 +20,7 @@ func ExecuteWithInputEnv(exe, text string, env []string, args ...string) (string
 	var out bytes.Buffer
 	var eut bytes.Buffer
 
-	cmd := exec.Command(exe, args...)
+	cmd := exec.CommandContext(context.Background(), exe, args...)
 	if len(env) > 0 {
 		cmd.Env = append(os.Environ(), env...)
 	}

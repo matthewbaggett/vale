@@ -2,7 +2,11 @@
 
 package check
 
-import "github.com/expr-lang/expr"
+import (
+	"fmt"
+
+	"github.com/expr-lang/expr"
+)
 
 // runFilter evaluates a compiled `--filter` expression over the rules.
 func runFilter(code string, env FilterEnv) ([]any, error) {
@@ -14,5 +18,9 @@ func runFilter(code string, env FilterEnv) ([]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return output.([]any), nil
+	rows, isSlice := output.([]any)
+	if !isSlice {
+		return nil, fmt.Errorf("filter must return a list, got %T", output)
+	}
+	return rows, nil
 }
