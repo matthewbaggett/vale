@@ -4,6 +4,7 @@ package lint
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os/exec"
 	"strings"
@@ -28,7 +29,7 @@ func (l *Linter) lintXML(file *core.File) error {
 	args := append([]string{}, xsltArgs...)
 	args = append(args, []string{file.Transform, "-"}...)
 
-	cmd := exec.Command(xsltproc, args...)
+	cmd := exec.CommandContext(context.Background(), xsltproc, args...)
 	cmd.Stdin = strings.NewReader(file.Content)
 	cmd.Stdout = &out
 	cmd.Stderr = &eut

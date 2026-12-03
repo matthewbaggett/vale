@@ -4,6 +4,7 @@ package lint
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -56,7 +57,7 @@ func (l *Linter) lintDITA(file *core.File) error {
 	}
 
 	// FIXME: The `dita` command is *slow* (~4s per file)!
-	cmd := exec.Command(dita, []string{
+	cmd := exec.CommandContext(context.Background(), dita, []string{
 		"-i",
 		input,
 		"-f",
@@ -174,7 +175,7 @@ func (l *Linter) prepareDITA(input []string) {
 		return
 	}
 
-	cmd := exec.Command(dita, "-i", mapFile.Name(), "-f", "html5", "-o", outDir,
+	cmd := exec.CommandContext(context.Background(), dita, "-i", mapFile.Name(), "-f", "html5", "-o", outDir,
 		"-t", filepath.Join(outDir, "temp"), "--nav-toc=none", "--outer.control=quiet")
 	if err = cmd.Run(); err != nil {
 		return

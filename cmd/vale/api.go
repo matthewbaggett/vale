@@ -72,11 +72,13 @@ func init() {
 
 func fetch(src, dst string) error {
 	// Fetch the resource from the web:
-	resp, err := http.Get(src) //nolint:gosec,noctx
-
+	resp, err := httpGet(src)
 	if err != nil {
 		return err
-	} else if resp.StatusCode != http.StatusOK {
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("could not fetch '%s' (status code '%d')", src, resp.StatusCode)
 	}
 
